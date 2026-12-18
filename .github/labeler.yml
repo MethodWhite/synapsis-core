@@ -1,11 +1,9 @@
-core:
-  - src/core/**/*
-db:
-  - src/infrastructure/database/**/*
-ci:
-  - .github/**/*
-docs:
-  - '**/*.md'
-  - docs/**/*
-test:
-  - tests/**/*
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '**/*.md'
+          - 'docs/**/*'
+enhancement:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'src/**/*'

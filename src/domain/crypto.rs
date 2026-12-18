@@ -5,7 +5,7 @@ pub trait CryptoProvider: Send + Sync {
         _data: &[u8],
         _algorithm: PqcAlgorithm,
     ) -> Result<Vec<u8>, String> {
-        Ok(vec![])
+        Err("CryptoProvider::encrypt is not implemented".to_string())
     }
     fn decrypt(
         &self,
@@ -13,18 +13,20 @@ pub trait CryptoProvider: Send + Sync {
         _data: &[u8],
         _algorithm: PqcAlgorithm,
     ) -> Result<Vec<u8>, String> {
-        Ok(vec![])
+        Err("CryptoProvider::decrypt is not implemented".to_string())
     }
     fn supported_algorithms(&self) -> Vec<&str> {
-        vec!["aes-256-gcm"]
+        Vec::new()
     }
     fn random_bytes(&self, _len: usize) -> Result<Vec<u8>, String> {
-        Ok(vec![])
+        Err("CryptoProvider::random_bytes is not implemented".to_string())
     }
 }
 #[derive(Debug, Clone, Default)]
 pub struct DefaultCryptoProvider;
 impl CryptoProvider for DefaultCryptoProvider {}
+/// Compatibility placeholder only. This type does not implement cryptographic operations;
+/// callers must use the explicit, feature-gated `core::pqc` API until a provider is implemented.
 #[derive(Debug, Clone, Default)]
 pub struct PqcryptoProvider;
 impl PqcryptoProvider {
@@ -50,8 +52,38 @@ pub enum PqcAlgorithm {
     Aes256Gcm,
 }
 pub fn hash_password(_password: &str) -> Result<String, String> {
-    Ok("hashed".into())
+    Err("password hashing is not implemented; refusing to return a placeholder hash".to_string())
 }
 pub fn verify_password(_password: &str, _hash: &str) -> bool {
-    true
+    false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn placeholder_providers_fail_closed_instead_of_returning_empty_successes() {
+        let providers: [&dyn CryptoProvider; 2] = [&DefaultCryptoProvider, &PqcryptoProvider];
+        for provider in providers {
+            assert!(
+                provider
+                    .encrypt(&[0; 32], b"secret", PqcAlgorithm::Aes256Gcm)
+                    .is_err()
+            );
+            assert!(
+                provider
+                    .decrypt(&[0; 32], b"ciphertext", PqcAlgorithm::Aes256Gcm)
+                    .is_err()
+            );
+            assert!(provider.random_bytes(32).is_err());
+            assert!(provider.supported_algorithms().is_empty());
+        }
+    }
+
+    #[test]
+    fn password_helpers_do_not_accept_placeholder_values() {
+        assert!(hash_password("password").is_err());
+        assert!(!verify_password("password", "hashed"));
+    }
 }
